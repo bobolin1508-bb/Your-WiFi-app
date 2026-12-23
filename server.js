@@ -29,7 +29,8 @@ app.get("/api/health", (req, res) => {
 
 app.post("/api/voucher", async (req, res) => {
   try {
-    const { groupId, voucherCode } = req.body;
+    const groupId = req.body.groupId;
+    const voucherCode = req.body.voucherCode;
 
     if (!groupId || !voucherCode) {
       return res.status(400).json({
@@ -45,8 +46,7 @@ app.post("/api/voucher", async (req, res) => {
       });
     }
 
-    const tokenUrl =
-      CLOUD_URL +
+    const tokenUrl = CLOUD_URL +
       "/service/api/oauth20/client/access_token?token=d63dss0a81e4415a889ac5b78fsc904a";
 
     const tokenResponse = await fetch(tokenUrl, {
@@ -62,16 +62,18 @@ app.post("/api/voucher", async (req, res) => {
 
     const tokenData = await tokenResponse.json();
 
-    if (!tokenResponse.ok  tokenData.code !== 0  !tokenData.accessToken) {
+    if (
+      !tokenResponse.ok ||
+      tokenData.code !== 0 ||
+      !tokenData.accessToken
+    ) {
       return res.status(502).json({
         success: false,
-        message: "Could not get Ruijie access token",
-        ruijieCode: tokenData.code
+        message: "Could not get Ruijie access token"
       });
     }
 
-    const detailUrl =
-      CLOUD_URL +
+    const detailUrl = CLOUD_URL +
       "/service/api/open/auth/voucher/getDetail/" +
       encodeURIComponent(groupId) +
       "/" +
@@ -82,11 +84,14 @@ app.post("/api/voucher", async (req, res) => {
     const detailResponse = await fetch(detailUrl);
     const detailData = await detailResponse.json();
 
-    if (!detailResponse.ok  detailData.code !== 0  !detailData.data) {
+    if (
+      !detailResponse.ok ||
+      detailData.code !== 0 ||
+      !detailData.data
+    ) {
       return res.status(404).json({
         success: false,
-        message: "Voucher not found or Ruijie request failed",
-        ruijieCode: detailData.code
+        message: "Voucher not found or Ruijie request failed"
       });
     }
 

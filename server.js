@@ -10,9 +10,7 @@ app.get("/", (req, res) => {
   res.json({
     success: true,
     app: "Your WiFi",
-    service: "Your WiFi API",
-    status: "online",
-    message: "Your WiFi Backend is running"
+    status: "online"
   });
 });
 
@@ -20,13 +18,12 @@ app.get("/api/health", (req, res) => {
   res.json({
     success: true,
     app: "Your WiFi",
-    status: "connected",
-    message: "Your WiFi Backend is working"
+    status: "connected"
   });
 });
 
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Your WiFi API running on port ${PORT}`);
+  console.log("Your WiFi API running on port " + PORT);
 });

@@ -45,19 +45,20 @@ app.post("/api/voucher", async (req, res) => {
       });
     }
 
-    const tokenResponse = await fetch(
-      ${CLOUD_URL}/service/api/oauth20/client/access_token?token=d63dss0a81e4415a889ac5b78fsc904a,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          appid: APPID,
-          secret: SECRET
-        })
-      }
-    );
+    const tokenUrl =
+      CLOUD_URL +
+      "/service/api/oauth20/client/access_token?token=d63dss0a81e4415a889ac5b78fsc904a";
+
+    const tokenResponse = await fetch(tokenUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        appid: APPID,
+        secret: SECRET
+      })
+    });
 
     const tokenData = await tokenResponse.json();
 
@@ -70,9 +71,13 @@ app.post("/api/voucher", async (req, res) => {
     }
 
     const detailUrl =
-      ${CLOUD_URL}/service/api/open/auth/voucher/getDetail/ +
-      ${encodeURIComponent(groupId)}/${encodeURIComponent(voucherCode)} +
-      ?access_token=${encodeURIComponent(tokenData.accessToken)};
+      CLOUD_URL +
+      "/service/api/open/auth/voucher/getDetail/" +
+      encodeURIComponent(groupId) +
+      "/" +
+      encodeURIComponent(voucherCode) +
+      "?access_token=" +
+      encodeURIComponent(tokenData.accessToken);
 
     const detailResponse = await fetch(detailUrl);
     const detailData = await detailResponse.json();
@@ -87,20 +92,19 @@ app.post("/api/voucher", async (req, res) => {
 
     const voucher = detailData.data;
 
-    res.json({
+    return res.json({
       success: true,
       voucherCode: voucher.voucherCode,
       status: voucher.status,
       quota: voucher.quota,
       usedQuota: voucher.usedQuota,
-      expiryTime: voucher.expiryTime,
-      profileId: voucher.profileId
+      expiryTime: voucher.expiryTime
     });
 
   } catch (error) {
     console.error("Voucher API error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error while checking voucher"
     });

@@ -6,6 +6,11 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const PORT = process.env.PORT || 3000;
+const CLOUD_URL = "https://cloud-as.ruijienetworks.com";
+const APPID = process.env.RUIJIE_APPID;
+const SECRET = process.env.RUIJIE_SECRET;
+
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -22,7 +27,85 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
+app.post("/api/voucher", async (req, res) => {
+  try {
+    const { groupId, voucherCode } = req.body;
+
+    if (!groupId || !voucherCode) {
+      return res.status(400).json({
+        success: false,
+        message: "Group ID and voucher code are required"
+      });
+    }
+
+    if (!APPID || !SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Ruijie credentials are not configured"
+      });
+    }
+
+    const tokenResponse = await fetch(
+      ${CLOUD_URL}/service/api/oauth20/client/access_token?token=d63dss0a81e4415a889ac5b78fsc904a,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          appid: APPID,
+          secret: SECRET
+        })
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok  tokenData.code !== 0  !tokenData.accessToken) {
+      return res.status(502).json({
+        success: false,
+        message: "Could not get Ruijie access token",
+        ruijieCode: tokenData.code
+      });
+    }
+
+    const detailUrl =
+      ${CLOUD_URL}/service/api/open/auth/voucher/getDetail/ +
+      ${encodeURIComponent(groupId)}/${encodeURIComponent(voucherCode)} +
+      ?access_token=${encodeURIComponent(tokenData.accessToken)};
+
+    const detailResponse = await fetch(detailUrl);
+    const detailData = await detailResponse.json();
+
+    if (!detailResponse.ok  detailData.code !== 0  !detailData.data) {
+      return res.status(404).json({
+        success: false,
+        message: "Voucher not found or Ruijie request failed",
+        ruijieCode: detailData.code
+      });
+    }
+
+    const voucher = detailData.data;
+
+    res.json({
+      success: true,
+      voucherCode: voucher.voucherCode,
+      status: voucher.status,
+      quota: voucher.quota,
+      usedQuota: voucher.usedQuota,
+      expiryTime: voucher.expiryTime,
+      profileId: voucher.profileId
+    });
+
+  } catch (error) {
+    console.error("Voucher API error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error while checking voucher"
+    });
+  }
+});
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Your WiFi API running on port " + PORT);

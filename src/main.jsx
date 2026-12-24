@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js");
+  });
+}
 
 const API_URL = "https://your-wifi-app-1.onrender.com";
 const GROUP_ID = import.meta.env.VITE_RUIJIE_GROUP_ID || "";

@@ -2,24 +2,61 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
-function App() {
-  const [voucher, setVoucher] = useState(
-    localStorage.getItem("yourwifi_voucher") || ""
-  );
-  const [code, setCode] = useState("");
-  const [connected, setConnected] = useState(false);
+const API_URL = "https://your-wifi-app-1.onrender.com";
+const GROUP_ID = import.meta.env.VITE_RUIJIE_GROUP_ID || "";
 
-  function saveVoucher() {
-    if (!code.trim()) return;
-    localStorage.setItem("yourwifi_voucher", code.trim());
-    setVoucher(code.trim());
-    setConnected(true);
+function App() {
+  const [code, setCode] = useState("");
+  const [voucher, setVoucher] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function checkVoucher() {
+    if (!code.trim()) {
+      setError("Voucher Code ထည့်ပေးပါ။");
+      return;
+    }
+
+    if (!GROUP_ID) {
+      setError("WiFi service ကို အခုထိ configure မလုပ်ရသေးပါ။");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setVoucher(null);
+
+    try {
+      const response = await fetch(API_URL + "/api/voucher", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          groupId: GROUP_ID,
+          voucherCode: code.trim()
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Voucher စစ်လို့မရပါ။");
+      }
+
+      setVoucher(result);
+    } catch (err) {
+      setError(err.message || "Connection error. ပြန်စမ်းကြည့်ပါ။");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  function logout() {
-    localStorage.removeItem("yourwifi_voucher");
-    setVoucher("");
-    setConnected(false);
+  function formatStatus(status) {
+    if (status === "1") return "မသုံးရသေးပါ";
+    if (status === "2") return "အသုံးပြုနေသည်";
+    if (status === "3") return "သက်တမ်းကုန်ပါပြီ";
+    return "မသိရှိရသေးပါ";
   }
 
   return (
@@ -30,36 +67,49 @@ function App() {
       </header>
 
       <main>
-        <h1>{voucher ? "Welcome Back!" : "Welcome to Your WiFi"}</h1>
-        <p>Manage your WiFi data anytime.</p>
+        <h1>Welcome to Your WiFi</h1>
+        <p>သင်၏ Internet Data ကို စစ်ဆေးပါ။</p>
 
-        {!voucher ? (
+        <section className="panel">
+          <h3>Voucher စစ်ဆေးရန်</h3>
+
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Voucher Code ထည့်ပါ"
+          />
+
+          <button onClick={checkVoucher} disabled={loading}>
+            {loading ? "စစ်ဆေးနေသည်..." : "Check My Data"}
+          </button>
+
+          {error && (
+            <p className="error">{error}</p>
+          )}
+        </section>
+
+        {voucher && (
           <section className="panel">
-            <h3>Enter Your Voucher</h3>
-            <input
-              value={code}
-              onChange={e => setCode(e.target.value)}
-              placeholder="Enter voucher code"
-            />
-            <button onClick={saveVoucher}>
-              Continue
-            </button>
-          </section>
-        ) : (
-          <section className="panel">
-            <p>Your Voucher</p>
-            <h2>{voucher}</h2>
+            <h3>သင်၏ Voucher အချက်အလက်</h3>
+
+            <p>Voucher Code</p>
+            <h2>{voucher.voucherCode}</h2>
+
+            <p>Status</p>
+            <h3>{formatStatus(voucher.status)}</h3>
+
             <div className="data">
-              <h1>-- GB</h1>
-              <p>Remaining Data</p>
+              <h2>
+                {Number(voucher.quota) - Number(voucher.usedQuota)}
+              </h2>
+              <p>Remaining Data (API Value)</p>
             </div>
-            <p>Data usage information will appear here.</p>
-            <button onClick={() => setConnected(true)}>
-              Refresh Data
-            </button>
-            <button className="logout" onClick={logout}>
-              Remove Voucher
-            </button>
+
+            <p>အသုံးပြုပြီး Data: {voucher.usedQuota}</p>
+            <p>စုစုပေါင်း Data: {voucher.quota}</p>
+
+            <p>Data ပမာဏ၏ Unit ကို အတည်ပြုပြီးမှ MB / GB ပြသပါမည်။</p>
           </section>
         )}
       </main>

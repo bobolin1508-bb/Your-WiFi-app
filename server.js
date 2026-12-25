@@ -5,20 +5,29 @@ import { fileURLToPath } from "url";
 
 const app = express();
 
+// File paths
 const __filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
+// Configuration
 const PORT = process.env.PORT || 3000;
 const CLOUD_URL = "https://cloud-as.ruijienetworks.com";
 
 const APPID = process.env.RUIJIE_APPID;
 const SECRET = process.env.RUIJIE_SECRET;
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Serve React frontend
-app.use(express.static(path.join(__dirname, "dist")));
+// Frontend files
+const DIST_PATH = path.join(__dirname, "dist");
+app.use(express.static(DIST_PATH));
+
+// Home page
+app.get("/", (req, res) => {
+  res.sendFile(path.join(DIST_PATH, "index.html"));
+});
 
 // Health check
 app.get("/api/health", (req, res) => {
@@ -29,10 +38,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Check voucher
+// Voucher API
 app.post("/api/voucher", async (req, res) => {
   try {
-    const { groupId, voucherCode } = req.body;
+    const { groupId, voucherCode } = req.body || {};
 
     if (!groupId || !voucherCode) {
       return res.status(400).json({
@@ -48,6 +57,7 @@ app.post("/api/voucher", async (req, res) => {
       });
     }
 
+    // Get access token
     const tokenUrl =
       CLOUD_URL +
       "/service/api/oauth20/client/access_token?token=d63dss0a81e4415a889ac5b78fsc904a";
@@ -76,6 +86,7 @@ app.post("/api/voucher", async (req, res) => {
       });
     }
 
+    // Get voucher details
     const detailUrl =
       CLOUD_URL +
       "/service/api/open/auth/voucher/getDetail/" +
@@ -111,7 +122,7 @@ app.post("/api/voucher", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Voucher API error:", error.message);
+    console.error("Voucher API error:", error);
 
     return res.status(500).json({
       success: false,
@@ -120,11 +131,7 @@ app.post("/api/voucher", async (req, res) => {
   }
 });
 
-// React app fallback
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "dist", "index.html"));
-});
-
+// Start server
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Your WiFi running on port " + PORT);
 });

@@ -15,6 +15,8 @@ const CLOUD_URL = "https://cloud-as.ruijienetworks.com";
 
 const APPID = process.env.RUIJIE_APPID;
 const SECRET = process.env.RUIJIE_SECRET;
+console.log("APPID loaded:", Boolean(APPID));
+console.log("SECRET loaded:", Boolean(SECRET));
 
 // Middleware
 app.use(cors());

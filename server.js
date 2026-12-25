@@ -76,6 +76,7 @@ app.post("/api/voucher", async (req, res) => {
     });
 
     const tokenData = await tokenResponse.json();
+    console.log("Ruijie token response:", tokenData);
 
     if (
       !tokenResponse.ok ||

@@ -1,31 +1,26 @@
 import express from "express";
 import cors from "cors";
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
 import path from "path";
 import { fileURLToPath } from "url";
+
+const app = express();
 
 const __filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
-app.use(express.static(path.join(__dirname, "dist")));
-
 const PORT = process.env.PORT || 3000;
 const CLOUD_URL = "https://cloud-as.ruijienetworks.com";
+
 const APPID = process.env.RUIJIE_APPID;
 const SECRET = process.env.RUIJIE_SECRET;
 
-app.get("/", (req, res) => {
-  res.json({
-    success: true,
-    app: "Your WiFi",
-    status: "online"
-  });
-});
+app.use(cors());
+app.use(express.json());
 
+// Serve React frontend
+app.use(express.static(path.join(__dirname, "dist")));
+
+// Health check
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
@@ -34,10 +29,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Check voucher
 app.post("/api/voucher", async (req, res) => {
   try {
-    const groupId = req.body.groupId;
-    const voucherCode = req.body.voucherCode;
+    const { groupId, voucherCode } = req.body;
 
     if (!groupId || !voucherCode) {
       return res.status(400).json({
@@ -53,7 +48,8 @@ app.post("/api/voucher", async (req, res) => {
       });
     }
 
-    const tokenUrl = CLOUD_URL +
+    const tokenUrl =
+      CLOUD_URL +
       "/service/api/oauth20/client/access_token?token=d63dss0a81e4415a889ac5b78fsc904a";
 
     const tokenResponse = await fetch(tokenUrl, {
@@ -80,7 +76,8 @@ app.post("/api/voucher", async (req, res) => {
       });
     }
 
-    const detailUrl = CLOUD_URL +
+    const detailUrl =
+      CLOUD_URL +
       "/service/api/open/auth/voucher/getDetail/" +
       encodeURIComponent(groupId) +
       "/" +
@@ -123,6 +120,11 @@ app.post("/api/voucher", async (req, res) => {
   }
 });
 
+// React app fallback
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "dist", "index.html"));
+});
+
 app.listen(PORT, "0.0.0.0", () => {
-  console.log("Your WiFi API running on port " + PORT);
+  console.log("Your WiFi running on port " + PORT);
 });

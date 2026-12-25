@@ -165,16 +165,21 @@ app.get("/api/groups", async (req, res) => {
 
     const tokenData = await tokenResponse.json();
 
-    if (
-      !tokenResponse.ok ||
-      tokenData.code !== 0 ||
-      !tokenData.accessToken
-    ) {
-      return res.status(502).json({
-        success: false,
-        message: "Ruijie token request failed"
-      });
-    }
+console.log("TOKEN HTTP STATUS:", tokenResponse.status);
+console.log("TOKEN RESPONSE:", JSON.stringify(tokenData));
+
+if (
+  !tokenResponse.ok ||
+  tokenData.code !== 0 ||
+  !tokenData.accessToken
+) {
+  return res.status(502).json({
+    success: false,
+    message: "Ruijie token request failed",
+    ruijieCode: tokenData.code,
+    ruijieMessage: tokenData.msg
+  });
+}
 
     const groupUrl =
       CLOUD_URL +

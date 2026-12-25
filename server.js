@@ -132,6 +132,69 @@ app.post("/api/voucher", async (req, res) => {
 });
 
 // Start server
+app.get("/api/groups", async (req, res) => {
+  try {
+    if (!APPID || !SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Ruijie credentials are missing"
+      });
+    }
+
+    const tokenUrl =
+      CLOUD_URL +
+      "/service/api/oauth20/client/access_token?token=d63dss0a81e4415a889ac5b78fsc904a";
+
+    const tokenResponse = await fetch(tokenUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        appid: APPID,
+        secret: SECRET
+      })
+    });
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok  tokenData.code !== 0  !tokenData.accessToken) {
+      return res.status(502).json({
+        success: false,
+        message: "Ruijie token request failed"
+      });
+    }
+
+    const groupUrl =
+      CLOUD_URL +
+      "/service/api/group/single/tree?depth=BUILDING&access_token=" +
+      encodeURIComponent(tokenData.accessToken);
+
+    const groupResponse = await fetch(groupUrl);
+    const groupData = await groupResponse.json();
+
+    if (!groupResponse.ok || groupData.code !== 0) {
+      return res.status(502).json({
+        success: false,
+        message: "Could not retrieve Ruijie groups",
+        details: groupData
+      });
+    }
+
+    return res.json({
+      success: true,
+      groups: groupData.data
+    });
+
+  } catch (error) {
+    console.error("Group API error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Group request failed"
+    });
+  }
+});
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Your WiFi running on port " + PORT);
 });

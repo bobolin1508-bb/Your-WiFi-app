@@ -5,6 +5,13 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const dirname = path.dirname(filename);
+
+app.use(express.static(path.join(__dirname, "dist")));
 
 const PORT = process.env.PORT || 3000;
 const CLOUD_URL = "https://cloud-as.ruijienetworks.com";

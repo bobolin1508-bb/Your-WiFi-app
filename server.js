@@ -159,10 +159,11 @@ app.get("/api/groups", async (req, res) => {
     const tokenData = await tokenResponse.json();
 
     if (
-  !tokenResponse.ok ||
-  tokenData.code !== 0 ||
-  !tokenData.accessToken
-) {
+      !tokenResponse.ok ||
+      tokenData.code !== 0 ||
+      !tokenData.accessToken
+    ) {
+      return res.status(502).json({
         success: false,
         message: "Ruijie token request failed"
       });

@@ -60,7 +60,11 @@ async function getAccessToken() {
   console.log("TOKEN CODE:", data.code);
   console.log("TOKEN MESSAGE:", data.msg || "");
 
-  if (!response.ok  data.code !== 0  !data.accessToken) {
+  if (
+  !response.ok ||
+  data.code !== 0 ||
+  !data.accessToken
+) {
     throw new Error(
       "Ruijie token failed: " + (data.msg || data.code)
     );
